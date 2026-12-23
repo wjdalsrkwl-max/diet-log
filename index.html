@@ -1,0 +1,1273 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>식단 관리</title>
+<meta name="description" content="칼로리·탄수화물·단백질·지방·물·체중을 간단히 기록하는 식단 관리 앱">
+<meta name="theme-color" content="#F6F7F9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101114" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="식단 관리">
+<style>
+  :root {
+    --ground: #F6F7F9;
+    --card: #FFFFFF;
+    --fill: #F3F4F6;
+    --text: #111214;
+    --quiet: #6B7078;
+    --faint: #9AA0A8;
+    --key: #111214;
+    --on-key: #FFFFFF;
+    --green: #0F9D58;
+    --amber: #D97706;
+    --red: #DC2626;
+    --carb: #3182F6;
+    --protein: #10B981;
+    --fat: #F59E0B;
+    --water: #0EA5E9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #101114;
+      --card: #1B1D22;
+      --fill: rgb(255 255 255 / .08);
+      --text: #F4F5F7;
+      --quiet: #B6BAC4;
+      --faint: #7E8490;
+      --key: #F4F5F7;
+      --on-key: #111214;
+      --green: #34D399;
+      --amber: #FBBF24;
+      --red: #F87171;
+      --carb: #60A5FA;
+      --protein: #34D399;
+      --fat: #FBBF24;
+      --water: #38BDF8;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--ground);
+    color: var(--text);
+    font-family: Pretendard, system-ui, -apple-system, sans-serif;
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button, input, select { font-family: inherit; color: inherit; }
+  .glyph {
+    width: 20px;
+    height: 20px;
+    display: inline-block;
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .wrap {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 14px 16px calc(32px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .brand img {
+    width: 32px;
+    height: 32px;
+    display: block;
+    flex-shrink: 0;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .icon-btn {
+    min-width: 44px;
+    min-height: 44px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--fill);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 120ms ease-out;
+  }
+  .icon-btn:active, .btn:active, .chip:active, .tab:active, .meal-add:active, .preset:active {
+    transform: scale(.97);
+  }
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    background: var(--fill);
+    padding: 4px;
+    border-radius: 14px;
+  }
+  .tab {
+    min-height: 40px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--quiet);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 120ms ease-out;
+  }
+  .tab.active {
+    background: var(--card);
+    color: var(--text);
+  }
+  .datebar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .date-label {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    border: 0;
+    background: transparent;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 12px;
+    cursor: pointer;
+  }
+  .card {
+    background: var(--card);
+    border-radius: 20px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .hero {
+    background: #13221F linear-gradient(135deg, #21443B 0%, #13221F 48%, #0E2A25 100%);
+    color: #FFFFFF;
+    border-radius: 20px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    overflow: hidden;
+  }
+  .hero-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .hero-label {
+    font-size: 13px;
+    color: rgb(255 255 255 / .76);
+  }
+  .hero-val {
+    font-size: 36px;
+    font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+    margin-top: 4px;
+  }
+  .hero-unit {
+    font-size: 18px;
+    font-weight: 500;
+    color: rgb(255 255 255 / .72);
+    margin-left: 4px;
+  }
+  .hero-badge {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / .14);
+    white-space: nowrap;
+  }
+  .hero-track {
+    height: 8px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / .22);
+    overflow: hidden;
+  }
+  .hero-fill {
+    height: 100%;
+    background: #FFFFFF;
+    border-radius: 999px;
+    transition: width 200ms ease-out;
+  }
+  .macros {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .macro {
+    background: rgb(255 255 255 / .12);
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .macro .k { font-size: 12px; color: rgb(255 255 255 / .76); }
+  .macro .v { font-size: 15px; font-weight: 700; }
+  .macro .s { font-size: 11px; color: rgb(255 255 255 / .68); }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .card-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .card-sub {
+    font-size: 13px;
+    color: var(--quiet);
+  }
+  .water-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .water-bar {
+    flex: 1;
+    height: 10px;
+    border-radius: 999px;
+    background: var(--fill);
+    overflow: hidden;
+  }
+  .water-fill {
+    height: 100%;
+    background: var(--water);
+    border-radius: 999px;
+    transition: width 180ms ease-out;
+  }
+  .btn {
+    min-height: 44px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--fill);
+    font-size: 14px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    text-decoration: none;
+    transition: transform 120ms ease-out;
+  }
+  .btn.primary {
+    background: var(--key);
+    color: var(--on-key);
+  }
+  .btn.danger {
+    color: var(--red);
+  }
+  .meal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .meal-add {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--fill);
+    font-size: 13px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+  }
+  .list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .row {
+    min-height: 52px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: var(--fill);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .row-main { min-width: 0; flex: 1; }
+  .row-title { font-size: 15px; font-weight: 600; }
+  .row-meta { font-size: 12px; color: var(--quiet); margin-top: 2px; }
+  .row-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .row-kcal { font-size: 14px; font-weight: 700; }
+  .empty-line {
+    font-size: 13px;
+    color: var(--faint);
+    padding: 2px 0;
+  }
+  .install-banner {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--key);
+    color: var(--on-key);
+    font-size: 14px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: transform 120ms ease-out;
+  }
+  .install-banner[hidden] { display: none; }
+  .install-hint {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 12px 14px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--quiet);
+  }
+  .install-hint[hidden] { display: none; }
+  .install-hint b { color: var(--text); }
+  .bars {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 8px;
+    align-items: end;
+    height: 160px;
+    padding-top: 16px;
+  }
+  .bar-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    height: 100%;
+    justify-content: flex-end;
+  }
+  .bar-val { font-size: 11px; color: var(--quiet); }
+  .bar-track {
+    width: 100%;
+    max-width: 34px;
+    flex: 1;
+    border-radius: 8px;
+    background: var(--fill);
+    display: flex;
+    align-items: flex-end;
+    overflow: hidden;
+  }
+  .bar-fill {
+    width: 100%;
+    border-radius: 8px;
+    background: var(--protein);
+    transition: height 200ms ease-out;
+  }
+  .bar-fill.over { background: var(--amber); }
+  .bar-day { font-size: 12px; font-weight: 600; color: var(--quiet); }
+  .bar-day.today { color: var(--text); }
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .stat {
+    background: var(--fill);
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .stat .k { font-size: 12px; color: var(--quiet); }
+  .stat .v { font-size: 18px; font-weight: 700; }
+  .field-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .field label {
+    font-size: 12px;
+    color: var(--quiet);
+    font-weight: 600;
+  }
+  .input {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--fill);
+    font-size: 15px;
+    appearance: none;
+  }
+  .input:focus {
+    outline: 2px solid var(--key);
+    outline-offset: -2px;
+  }
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .preset {
+    min-height: 36px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--fill);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .sheet-bg {
+    position: fixed;
+    inset: 0;
+    background: rgb(0 0 0 / .45);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 50;
+  }
+  .sheet-bg[hidden] { display: none; }
+  .sheet {
+    width: 100%;
+    max-width: 720px;
+    max-height: 90vh;
+    overflow-y: auto;
+    background: var(--card);
+    border-radius: 24px 24px 0 0;
+    padding: 20px 18px calc(22px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-shadow: 0 8px 28px rgb(0 0 0 / .14);
+  }
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .sheet-title { margin: 0; font-size: 17px; font-weight: 700; }
+  .sheet-actions { display: flex; gap: 8px; }
+  .sheet-actions .btn { flex: 1; }
+  @media (min-width: 640px) {
+    .sheet-bg { align-items: center; padding: 20px; }
+    .sheet { border-radius: 24px; max-width: 480px; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="glyph-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+    <symbol id="glyph-chevron-left" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></symbol>
+    <symbol id="glyph-chevron-right" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></symbol>
+    <symbol id="glyph-minus" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+    <symbol id="glyph-plus" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+    <symbol id="glyph-x" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
+    <symbol id="glyph-droplet" viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></symbol>
+    <symbol id="glyph-camera" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></symbol>
+    <symbol id="glyph-pencil" viewBox="0 0 24 24"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></symbol>
+    <symbol id="glyph-trash" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></symbol>
+    <symbol id="glyph-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
+    <symbol id="glyph-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></symbol>
+  </defs>
+</svg>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <img src="./icon-192.png" alt="">
+      <h1>식단 관리</h1>
+    </div>
+    <button class="icon-btn" id="goalBtn" type="button" aria-label="목표 설정">
+      <svg class="glyph" aria-hidden="true"><use href="#glyph-settings"></use></svg>
+    </button>
+  </header>
+
+  <button class="install-banner" id="installBtn" type="button" hidden>
+    <svg class="glyph" aria-hidden="true"><use href="#glyph-download"></use></svg>
+    <span id="installLabel">홈 화면에 추가</span>
+  </button>
+  <div class="install-hint" id="installHint" hidden></div>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" type="button" data-tab="today" role="tab">오늘 식단</button>
+    <button class="tab" type="button" data-tab="week" role="tab">주간 추이</button>
+    <button class="tab" type="button" data-tab="weight" role="tab">체중 기록</button>
+  </nav>
+
+  <section id="view-today">
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div class="datebar">
+        <button class="icon-btn" id="prevDay" type="button" aria-label="이전 날짜">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-left"></use></svg>
+        </button>
+        <button class="date-label" id="todayJump" type="button"></button>
+        <button class="icon-btn" id="nextDay" type="button" aria-label="다음 날짜">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-right"></use></svg>
+        </button>
+      </div>
+
+      <div class="hero">
+        <div class="hero-top">
+          <div>
+            <div class="hero-label">오늘 섭취 칼로리</div>
+            <div class="hero-val"><span id="sumKcal">0</span><span class="hero-unit">kcal</span></div>
+          </div>
+          <div class="hero-badge" id="remainBadge">남음 2,000 kcal</div>
+        </div>
+        <div class="hero-track"><div class="hero-fill" id="kcalFill" style="width:0%"></div></div>
+        <div class="macros">
+          <div class="macro">
+            <span class="k">탄수화물</span>
+            <span class="v" id="sumCarb">0g</span>
+            <span class="s" id="goalCarbSub">목표 250g</span>
+          </div>
+          <div class="macro">
+            <span class="k">단백질</span>
+            <span class="v" id="sumProtein">0g</span>
+            <span class="s" id="goalProteinSub">목표 130g</span>
+          </div>
+          <div class="macro">
+            <span class="k">지방</span>
+            <span class="v" id="sumFat">0g</span>
+            <span class="s" id="goalFatSub">목표 55g</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">물 마시기</h2>
+          <span class="card-sub" id="waterSub">0 / 2,000 ml</span>
+        </div>
+        <div class="water-row">
+          <button class="icon-btn" id="waterMinus" type="button" aria-label="250ml 빼기">
+            <svg class="glyph" aria-hidden="true"><use href="#glyph-minus"></use></svg>
+          </button>
+          <div class="water-bar"><div class="water-fill" id="waterFill" style="width:0%"></div></div>
+          <button class="btn" id="waterPlus" type="button">
+            <svg class="glyph" aria-hidden="true"><use href="#glyph-droplet"></use></svg>
+            +250ml
+          </button>
+        </div>
+      </div>
+
+      <div id="mealSections" style="display:flex;flex-direction:column;gap:12px;"></div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">데이터 백업</h2>
+          <span class="card-sub">이 기기에 저장됨</span>
+        </div>
+        <div class="card-sub">기록은 이 브라우저에만 저장돼요. 기기를 바꾸거나 브라우저 데이터를 지우기 전에 백업해 두세요.</div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn" id="backupExport" type="button" style="flex:1;">
+            <svg class="glyph" aria-hidden="true"><use href="#glyph-download"></use></svg>
+            백업 내보내기
+          </button>
+          <button class="btn" id="backupImportBtn" type="button" style="flex:1;">
+            <svg class="glyph" aria-hidden="true"><use href="#glyph-upload"></use></svg>
+            백업 불러오기
+          </button>
+        </div>
+        <input id="backupFile" type="file" accept="application/json,.json" hidden>
+        <div class="card-sub" id="backupStatus" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-week" hidden>
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">최근 7일 칼로리</h2>
+          <span class="card-sub" id="weekGoalSub">목표 2,000 kcal</span>
+        </div>
+        <div class="bars" id="weekBars"></div>
+      </div>
+      <div class="stat-grid" id="weekStats"></div>
+    </div>
+  </section>
+
+  <section id="view-weight" hidden>
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">오늘 체중 기록</h2>
+          <span class="card-sub" id="weightDateSub"></span>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <input class="input" id="weightInput" type="number" step="0.1" inputmode="decimal" placeholder="예: 72.4">
+          <button class="btn primary" id="weightSave" type="button" style="flex-shrink:0;">저장</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">체중 변화</h2>
+          <span class="card-sub" id="weightCountSub">기록 없음</span>
+        </div>
+        <div id="weightChart"></div>
+        <div class="list" id="weightList"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Meal Modal -->
+<div class="sheet-bg" id="mealSheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mealSheetTitle">
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="mealSheetTitle">식단 추가</h2>
+      <button class="icon-btn" id="mealClose" type="button" aria-label="닫기">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+      </button>
+    </div>
+    <div class="presets" id="presetList"></div>
+    <div class="field">
+      <label for="mName">음식 이름</label>
+      <input class="input" id="mName" type="text" placeholder="예: 닭가슴살 샐러드">
+    </div>
+    <div class="field-grid">
+      <div class="field">
+        <label for="mKcal">칼로리 (kcal)</label>
+        <input class="input" id="mKcal" type="number" inputmode="numeric" placeholder="0">
+      </div>
+      <div class="field">
+        <label for="mSlot">끼니</label>
+        <select class="input" id="mSlot">
+          <option value="breakfast">아침</option>
+          <option value="lunch">점심</option>
+          <option value="dinner">저녁</option>
+          <option value="snack">간식</option>
+        </select>
+      </div>
+    </div>
+    <div class="field-grid" style="grid-template-columns:repeat(3,1fr);">
+      <div class="field">
+        <label for="mCarb">탄수화물 (g)</label>
+        <input class="input" id="mCarb" type="number" step="0.1" inputmode="decimal" placeholder="0">
+      </div>
+      <div class="field">
+        <label for="mProtein">단백질 (g)</label>
+        <input class="input" id="mProtein" type="number" step="0.1" inputmode="decimal" placeholder="0">
+      </div>
+      <div class="field">
+        <label for="mFat">지방 (g)</label>
+        <input class="input" id="mFat" type="number" step="0.1" inputmode="decimal" placeholder="0">
+      </div>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn danger" id="mealDelete" type="button" hidden>삭제</button>
+      <button class="btn primary" id="mealSave" type="button">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- Goal Modal -->
+<div class="sheet-bg" id="goalSheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="goalSheetTitle">
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="goalSheetTitle">하루 목표 설정</h2>
+      <button class="icon-btn" id="goalClose" type="button" aria-label="닫기">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+      </button>
+    </div>
+    <div class="field-grid">
+      <div class="field">
+        <label for="gKcal">목표 칼로리 (kcal)</label>
+        <input class="input" id="gKcal" type="number" inputmode="numeric">
+      </div>
+      <div class="field">
+        <label for="gWater">물 목표 (ml)</label>
+        <input class="input" id="gWater" type="number" step="100" inputmode="numeric">
+      </div>
+    </div>
+    <div class="field-grid" style="grid-template-columns:repeat(3,1fr);">
+      <div class="field">
+        <label for="gCarb">탄수화물 (g)</label>
+        <input class="input" id="gCarb" type="number" inputmode="numeric">
+      </div>
+      <div class="field">
+        <label for="gProtein">단백질 (g)</label>
+        <input class="input" id="gProtein" type="number" inputmode="numeric">
+      </div>
+      <div class="field">
+        <label for="gFat">지방 (g)</label>
+        <input class="input" id="gFat" type="number" inputmode="numeric">
+      </div>
+    </div>
+    <button class="btn primary" id="goalSave" type="button">목표 저장</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const SLOTS = [
+    { id: "breakfast", label: "아침" },
+    { id: "lunch", label: "점심" },
+    { id: "dinner", label: "저녁" },
+    { id: "snack", label: "간식" },
+  ];
+  const PRESETS = [
+    { name: "현미밥 1공기", kcal: 310, carb: 68, protein: 6, fat: 2 },
+    { name: "흰쌀밥 1공기", kcal: 300, carb: 66, protein: 5, fat: 1 },
+    { name: "닭가슴살 100g", kcal: 165, carb: 0, protein: 31, fat: 3.6 },
+    { name: "삶은 계란 1개", kcal: 78, carb: 0.6, protein: 6.3, fat: 5.3 },
+    { name: "김치찌개 1인분", kcal: 350, carb: 18, protein: 22, fat: 20 },
+    { name: "제육볶음 1인분", kcal: 480, carb: 28, protein: 30, fat: 26 },
+    { name: "그릭요거트 100g", kcal: 95, carb: 4, protein: 10, fat: 4.5 },
+    { name: "바나나 1개", kcal: 105, carb: 27, protein: 1.3, fat: 0.4 },
+    { name: "프로틴 쉐이크", kcal: 150, carb: 6, protein: 25, fat: 2.5 },
+    { name: "아메리카노", kcal: 10, carb: 1, protein: 0.5, fat: 0 },
+  ];
+  const DEFAULT_GOAL = { kcal: 2000, carb: 250, protein: 130, fat: 55, waterMl: 2000 };
+  const DAYS_KO = ["일", "월", "화", "수", "목", "금", "토"];
+
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const pad2 = (n) => String(n).padStart(2, "0");
+  const todayStr = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  };
+  const shiftDate = (str, delta) => {
+    const [y, m, d] = str.split("-").map(Number);
+    const dt = new Date(y, m - 1, d + delta);
+    return `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}`;
+  };
+  const fmtDateKo = (str) => {
+    const [y, m, d] = str.split("-").map(Number);
+    const dt = new Date(y, m - 1, d);
+    const suffix = str === todayStr() ? " · 오늘" : "";
+    return `${y}.${pad2(m)}.${pad2(d)} (${DAYS_KO[dt.getDay()]})${suffix}`;
+  };
+  const fmtNum = (n) => Math.round(Number(n) || 0).toLocaleString("ko-KR");
+  const fmt1 = (n) => {
+    const v = Number(n) || 0;
+    return Number.isInteger(v) ? String(v) : v.toFixed(1);
+  };
+
+  let curTab = sessionStorage.getItem("diet:tab") || "today";
+  let curDate = sessionStorage.getItem("diet:date") || todayStr();
+  let editingMealId = null;
+
+  function loadGoal() {
+    try {
+      const raw = localStorage.getItem("meta:goal");
+      return raw ? { ...DEFAULT_GOAL, ...JSON.parse(raw) } : { ...DEFAULT_GOAL };
+    } catch { return { ...DEFAULT_GOAL }; }
+  }
+  function loadMeals() {
+    const out = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith("meal:")) {
+        try {
+          const m = JSON.parse(localStorage.getItem(k));
+          if (m && m.id) out.push(m);
+        } catch {}
+      }
+    }
+    return out.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  }
+  function getWater(date) {
+    return Math.max(0, Number(localStorage.getItem("water:" + date)) || 0);
+  }
+  function loadWeights() {
+    const out = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith("weight:")) {
+        const val = Number(localStorage.getItem(k));
+        if (Number.isFinite(val) && val > 0) {
+          out.push({ date: k.slice(7), kg: val });
+        }
+      }
+    }
+    return out.sort((a, b) => a.date.localeCompare(b.date));
+  }
+
+  function renderTabs() {
+    document.querySelectorAll(".tab").forEach((b) => {
+      const act = b.dataset.tab === curTab;
+      b.classList.toggle("active", act);
+      b.setAttribute("aria-selected", act ? "true" : "false");
+    });
+    $("view-today").hidden = curTab !== "today";
+    $("view-week").hidden = curTab !== "week";
+    $("view-weight").hidden = curTab !== "weight";
+  }
+
+  function renderToday() {
+    const goal = loadGoal();
+    const meals = loadMeals().filter((m) => m.date === curDate);
+    $("todayJump").textContent = fmtDateKo(curDate);
+
+    const sum = meals.reduce((acc, m) => ({
+      kcal: acc.kcal + (Number(m.kcal) || 0),
+      carb: acc.carb + (Number(m.carb) || 0),
+      protein: acc.protein + (Number(m.protein) || 0),
+      fat: acc.fat + (Number(m.fat) || 0),
+    }), { kcal: 0, carb: 0, protein: 0, fat: 0 });
+
+    $("sumKcal").textContent = fmtNum(sum.kcal);
+    const diff = goal.kcal - sum.kcal;
+    $("remainBadge").textContent = diff >= 0 ? `남음 ${fmtNum(diff)} kcal` : `초과 ${fmtNum(-diff)} kcal`;
+    $("kcalFill").style.width = `${Math.min(100, goal.kcal > 0 ? (sum.kcal / goal.kcal) * 100 : 0).toFixed(1)}%`;
+
+    $("sumCarb").textContent = `${fmt1(sum.carb)}g`;
+    $("sumProtein").textContent = `${fmt1(sum.protein)}g`;
+    $("sumFat").textContent = `${fmt1(sum.fat)}g`;
+    $("goalCarbSub").textContent = `목표 ${fmtNum(goal.carb)}g`;
+    $("goalProteinSub").textContent = `목표 ${fmtNum(goal.protein)}g`;
+    $("goalFatSub").textContent = `목표 ${fmtNum(goal.fat)}g`;
+
+    const water = getWater(curDate);
+    $("waterSub").textContent = `${fmtNum(water)} / ${fmtNum(goal.waterMl)} ml`;
+    $("waterFill").style.width = `${Math.min(100, goal.waterMl > 0 ? (water / goal.waterMl) * 100 : 0).toFixed(1)}%`;
+
+    $("mealSections").innerHTML = SLOTS.map((slot) => {
+      const items = meals.filter((m) => m.slot === slot.id);
+      const slotKcal = items.reduce((s, m) => s + (Number(m.kcal) || 0), 0);
+      const body = items.length === 0
+        ? `<div class="empty-line">아직 기록이 없어요</div>`
+        : `<div class="list">` + items.map((m) => `
+          <div class="row">
+            <div class="row-main">
+              <div class="row-title">${esc(m.name)}</div>
+              <div class="row-meta">탄 ${fmt1(m.carb)}g · 단 ${fmt1(m.protein)}g · 지 ${fmt1(m.fat)}g</div>
+            </div>
+            <div class="row-right">
+              <span class="row-kcal">${fmtNum(m.kcal)} kcal</span>
+              <button class="icon-btn" type="button" data-edit-meal="${esc(m.id)}" aria-label="${esc(m.name)} 수정">
+                <svg class="glyph" style="width:16px;height:16px;" aria-hidden="true"><use href="#glyph-pencil"></use></svg>
+              </button>
+            </div>
+          </div>`).join("") + `</div>`;
+      return `
+        <div class="card">
+          <div class="meal-head">
+            <div>
+              <h2 class="card-title">${slot.label}</h2>
+              <div class="card-sub">${fmtNum(slotKcal)} kcal</div>
+            </div>
+            <button class="meal-add" type="button" data-add-slot="${slot.id}">
+              <svg class="glyph" style="width:16px;height:16px;" aria-hidden="true"><use href="#glyph-plus"></use></svg>
+              추가
+            </button>
+          </div>
+          ${body}
+        </div>`;
+    }).join("");
+
+    $("mealSections").querySelectorAll("[data-add-slot]").forEach((b) => {
+      b.onclick = () => openMealModal(null, b.dataset.addSlot);
+    });
+    $("mealSections").querySelectorAll("[data-edit-meal]").forEach((b) => {
+      b.onclick = () => openMealModal(b.dataset.editMeal);
+    });
+  }
+
+  function renderWeek() {
+    const goal = loadGoal();
+    const meals = loadMeals();
+    const today = todayStr();
+    const days = [];
+    for (let i = -6; i <= 0; i++) days.push(shiftDate(today, i));
+    const totals = days.map((d) => meals.filter((m) => m.date === d).reduce((s, m) => s + (Number(m.kcal) || 0), 0));
+    const maxV = Math.max(goal.kcal * 1.15, ...totals, 1);
+
+    $("weekGoalSub").textContent = `목표 ${fmtNum(goal.kcal)} kcal`;
+    $("weekBars").innerHTML = days.map((d, idx) => {
+      const v = totals[idx];
+      const h = Math.max(v > 0 ? 4 : 0, (v / maxV) * 100);
+      const dt = new Date(...d.split("-").map((n, i) => i === 1 ? Number(n) - 1 : Number(n)));
+      const dayLbl = DAYS_KO[dt.getDay()];
+      return `
+        <div class="bar-col">
+          <div class="bar-val">${v > 0 ? (v / 1000).toFixed(1) + "k" : ""}</div>
+          <div class="bar-track"><div class="bar-fill ${v > goal.kcal ? "over" : ""}" style="height:${h.toFixed(1)}%"></div></div>
+          <div class="bar-day ${d === today ? "today" : ""}">${dayLbl}</div>
+        </div>`;
+    }).join("");
+
+    const logged = totals.filter((v) => v > 0);
+    const avg = logged.length ? logged.reduce((s, v) => s + v, 0) / logged.length : 0;
+    const hit = logged.filter((v) => v <= goal.kcal).length;
+    $("weekStats").innerHTML = `
+      <div class="stat"><span class="k">기록한 날 평균</span><span class="v">${fmtNum(avg)} kcal</span></div>
+      <div class="stat"><span class="k">목표 이내 달성</span><span class="v">${hit} / ${logged.length}일</span></div>`;
+  }
+
+  function renderWeight() {
+    const weights = loadWeights();
+    $("weightDateSub").textContent = fmtDateKo(curDate);
+    const curW = weights.find((w) => w.date === curDate);
+    if (document.activeElement !== $("weightInput")) {
+      $("weightInput").value = curW ? String(curW.kg) : "";
+    }
+    $("weightCountSub").textContent = weights.length ? `${weights.length}개 기록` : "기록 없음";
+    if (weights.length === 0) {
+      $("weightChart").innerHTML = `<div class="empty-line">체중을 입력하면 변화 곡선이 그려져요.</div>`;
+      $("weightList").innerHTML = "";
+      return;
+    }
+    if (weights.length === 1) {
+      $("weightChart").innerHTML = `<div class="empty-line">첫 체중(${weights[0].kg}kg)을 기록했어요. 다음 기록부터 곡선이 이어져요.</div>`;
+    } else {
+      const vals = weights.map((w) => w.kg);
+      const minV = Math.min(...vals);
+      const maxV = Math.max(...vals);
+      const span = Math.max(0.5, maxV - minV);
+      const W = 320, H = 96, P = 10;
+      const pts = vals.map((v, i) => {
+        const x = P + (i / (vals.length - 1)) * (W - P * 2);
+        const y = H - P - ((v - minV) / span) * (H - P * 2);
+        return [x.toFixed(1), y.toFixed(1)];
+      });
+      const line = pts.map((p, i) => (i === 0 ? "M" : "L") + p[0] + " " + p[1]).join(" ");
+      const diff = weights[weights.length - 1].kg - weights[0].kg;
+      $("weightChart").innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:110px;display:block;">
+          <path d="${line}" fill="none" stroke="var(--protein)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+        <div class="card-sub" style="display:flex;justify-content:space-between;">
+          <span>${esc(weights[0].date)} · ${weights[0].kg}kg</span>
+          <span>변화 ${diff >= 0 ? "+" : ""}${diff.toFixed(1)}kg</span>
+        </div>`;
+    }
+    $("weightList").innerHTML = [...weights].reverse().slice(0, 14).map((w) => `
+      <div class="row">
+        <div class="row-title">${esc(w.date)}</div>
+        <div class="row-right">
+          <span class="row-kcal">${w.kg.toFixed(1)} kg</span>
+          <button class="icon-btn" type="button" data-del-weight="${esc(w.date)}" aria-label="${esc(w.date)} 삭제">
+            <svg class="glyph" style="width:16px;height:16px;" aria-hidden="true"><use href="#glyph-trash"></use></svg>
+          </button>
+        </div>
+      </div>`).join("");
+    $("weightList").querySelectorAll("[data-del-weight]").forEach((b) => {
+      b.onclick = () => {
+        localStorage.removeItem("weight:" + b.dataset.delWeight);
+        renderWeight();
+      };
+    });
+  }
+
+  function render() {
+    renderTabs();
+    renderToday();
+    renderWeek();
+    renderWeight();
+  }
+
+  function openMealModal(mealId, defaultSlot = "lunch") {
+    editingMealId = mealId || null;
+    const meal = mealId ? loadMeals().find((m) => m.id === mealId) : null;
+    $("mealSheetTitle").textContent = meal ? "식단 수정" : "식단 추가";
+    $("mName").value = meal ? meal.name : "";
+    $("mKcal").value = meal ? meal.kcal : "";
+    $("mSlot").value = meal ? meal.slot : defaultSlot;
+    $("mCarb").value = meal ? meal.carb : "";
+    $("mProtein").value = meal ? meal.protein : "";
+    $("mFat").value = meal ? meal.fat : "";
+    $("mealDelete").hidden = !meal;
+    $("mealSheet").hidden = false;
+  }
+
+  $("presetList").innerHTML = PRESETS.map((p, i) =>
+    `<button class="preset" type="button" data-preset="${i}">${esc(p.name)} · ${p.kcal}</button>`
+  ).join("");
+  $("presetList").querySelectorAll("[data-preset]").forEach((b) => {
+    b.onclick = () => {
+      const p = PRESETS[Number(b.dataset.preset)];
+      $("mName").value = p.name;
+      $("mKcal").value = p.kcal;
+      $("mCarb").value = p.carb;
+      $("mProtein").value = p.protein;
+      $("mFat").value = p.fat;
+    };
+  });
+
+  $("mealClose").onclick = () => { $("mealSheet").hidden = true; };
+  $("mealSheet").onclick = (e) => { if (e.target === $("mealSheet")) $("mealSheet").hidden = true; };
+  $("mealSave").onclick = () => {
+    const name = $("mName").value.trim();
+    const kcal = Number($("mKcal").value) || 0;
+    if (!name) { $("mName").focus(); return; }
+    const id = editingMealId || ("m_" + Date.now());
+    const obj = {
+      id,
+      date: editingMealId ? (loadMeals().find((m) => m.id === editingMealId)?.date || curDate) : curDate,
+      slot: $("mSlot").value,
+      name,
+      kcal,
+      carb: Number($("mCarb").value) || 0,
+      protein: Number($("mProtein").value) || 0,
+      fat: Number($("mFat").value) || 0,
+      createdAt: editingMealId ? (loadMeals().find((m) => m.id === editingMealId)?.createdAt || Date.now()) : Date.now(),
+    };
+    localStorage.setItem("meal:" + id, JSON.stringify(obj));
+    $("mealSheet").hidden = true;
+    render();
+  };
+  $("mealDelete").onclick = () => {
+    if (editingMealId) {
+      localStorage.removeItem("meal:" + editingMealId);
+      $("mealSheet").hidden = true;
+      render();
+    }
+  };
+
+  $("goalBtn").onclick = () => {
+    const g = loadGoal();
+    $("gKcal").value = g.kcal;
+    $("gWater").value = g.waterMl;
+    $("gCarb").value = g.carb;
+    $("gProtein").value = g.protein;
+    $("gFat").value = g.fat;
+    $("goalSheet").hidden = false;
+  };
+  $("goalClose").onclick = () => { $("goalSheet").hidden = true; };
+  $("goalSheet").onclick = (e) => { if (e.target === $("goalSheet")) $("goalSheet").hidden = true; };
+  $("goalSave").onclick = () => {
+    const g = {
+      kcal: Math.max(800, Number($("gKcal").value) || 2000),
+      waterMl: Math.max(500, Number($("gWater").value) || 2000),
+      carb: Math.max(0, Number($("gCarb").value) || 0),
+      protein: Math.max(0, Number($("gProtein").value) || 0),
+      fat: Math.max(0, Number($("gFat").value) || 0),
+    };
+    localStorage.setItem("meta:goal", JSON.stringify(g));
+    $("goalSheet").hidden = true;
+    render();
+  };
+
+  $("waterPlus").onclick = () => {
+    localStorage.setItem("water:" + curDate, String(getWater(curDate) + 250));
+    renderToday();
+  };
+  $("waterMinus").onclick = () => {
+    localStorage.setItem("water:" + curDate, String(Math.max(0, getWater(curDate) - 250)));
+    renderToday();
+  };
+
+  $("prevDay").onclick = () => {
+    curDate = shiftDate(curDate, -1);
+    sessionStorage.setItem("diet:date", curDate);
+    render();
+  };
+  $("nextDay").onclick = () => {
+    curDate = shiftDate(curDate, 1);
+    sessionStorage.setItem("diet:date", curDate);
+    render();
+  };
+  $("todayJump").onclick = () => {
+    curDate = todayStr();
+    sessionStorage.setItem("diet:date", curDate);
+    render();
+  };
+
+  $("weightSave").onclick = () => {
+    const v = Number($("weightInput").value);
+    if (!Number.isFinite(v) || v <= 0) return;
+    localStorage.setItem("weight:" + curDate, v.toFixed(1));
+    renderWeight();
+  };
+
+  document.querySelectorAll(".tab").forEach((b) => {
+    b.onclick = () => {
+      curTab = b.dataset.tab;
+      sessionStorage.setItem("diet:tab", curTab);
+      renderTabs();
+      if (curTab === "week") renderWeek();
+      if (curTab === "weight") renderWeight();
+    };
+  });
+
+  // ---------- 데이터 백업 / 불러오기 ----------
+  const DATA_PREFIXES = ["meal:", "water:", "weight:", "meta:goal"];
+  const isDietKey = (k) => DATA_PREFIXES.some((p) => k.startsWith(p));
+  const backupStatus = $("backupStatus");
+  let backupStatusTimer = null;
+  function showBackupStatus(msg, isError = false) {
+    backupStatus.hidden = false;
+    backupStatus.textContent = msg;
+    backupStatus.style.color = isError ? "var(--red)" : "var(--green)";
+    clearTimeout(backupStatusTimer);
+    backupStatusTimer = setTimeout(() => { backupStatus.hidden = true; }, 5000);
+  }
+  $("backupExport").onclick = () => {
+    const data = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && isDietKey(k)) data[k] = localStorage.getItem(k);
+    }
+    const payload = {
+      app: "diet-log",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      data,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `diet-backup-${todayStr()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showBackupStatus(`백업 파일을 내보냈어요 (기록 ${Object.keys(data).length}개)`);
+  };
+  $("backupImportBtn").onclick = () => $("backupFile").click();
+  $("backupFile").onchange = async (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    let parsed;
+    try {
+      parsed = JSON.parse(await file.text());
+    } catch {
+      showBackupStatus("백업 파일을 읽을 수 없어요. JSON 파일인지 확인해 주세요.", true);
+      return;
+    }
+    const data = parsed && typeof parsed === "object" && parsed.data && typeof parsed.data === "object" ? parsed.data : parsed;
+    if (!data || typeof data !== "object" || Array.isArray(data)) {
+      showBackupStatus("백업 파일 형식이 올바르지 않아요.", true);
+      return;
+    }
+    const entries = Object.entries(data).filter(([k, v]) => isDietKey(k) && typeof v === "string");
+    if (entries.length === 0) {
+      showBackupStatus("백업 파일에 식단 기록이 없어요.", true);
+      return;
+    }
+    const ok = confirm("지금 이 기기에 저장된 식단·물·체중·목표 기록을 백업 파일 내용으로 바꿉니다. 계속할까요?");
+    if (!ok) return;
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (k && isDietKey(k)) localStorage.removeItem(k);
+    }
+    for (const [k, v] of entries) localStorage.setItem(k, v);
+    render();
+    showBackupStatus(`백업을 불러왔어요 (기록 ${entries.length}개)`);
+  };
+
+  // ---------- 홈 화면에 추가 (PWA 설치) ----------
+  const installBtn = $("installBtn");
+  const installHint = $("installHint");
+  const installLabel = $("installLabel");
+  let deferredPrompt = null;
+  const isStandalone = () =>
+    (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+    window.navigator.standalone === true;
+  const isIOS = () =>
+    /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+  function refreshInstallUI() {
+    if (isStandalone()) {
+      installBtn.hidden = true;
+      installHint.hidden = true;
+      return;
+    }
+    installBtn.hidden = false;
+    installLabel.textContent = deferredPrompt ? "앱으로 설치 (홈 화면에 추가)" : "홈 화면에 추가";
+  }
+  function showInstallHint() {
+    installHint.hidden = false;
+    if (isIOS()) {
+      installHint.innerHTML = "Safari 하단의 <b>공유 버튼</b>을 누르고 <b>홈 화면에 추가</b>를 선택하세요.";
+    } else if (/Android/i.test(navigator.userAgent)) {
+      installHint.innerHTML = "브라우저 오른쪽 위 <b>⋮ 메뉴</b>를 누르고 <b>홈 화면에 추가</b>(또는 <b>앱 설치</b>)를 선택하세요.";
+    } else {
+      installHint.innerHTML = "주소창의 <b>설치 아이콘</b>을 누르거나 브라우저 메뉴에서 <b>앱 설치</b>를 선택하세요.";
+    }
+  }
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    installHint.hidden = true;
+    refreshInstallUI();
+  });
+  window.addEventListener("appinstalled", () => {
+    deferredPrompt = null;
+    installBtn.hidden = true;
+    installHint.hidden = true;
+  });
+  installBtn.onclick = async () => {
+    if (deferredPrompt) {
+      try {
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+      } catch {}
+      deferredPrompt = null;
+      refreshInstallUI();
+    } else {
+      if (installHint.hidden) showInstallHint();
+      else installHint.hidden = true;
+    }
+  };
+  if (window.matchMedia) {
+    const mq = window.matchMedia("(display-mode: standalone)");
+    if (mq.addEventListener) mq.addEventListener("change", refreshInstallUI);
+  }
+  refreshInstallUI();
+
+  // ---------- Service Worker ----------
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
